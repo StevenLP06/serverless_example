@@ -1,0 +1,54 @@
+{
+  // Configuración del Worker que contiene las tres demos.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "serverless-demo",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+
+  // Workers AI (plan Free: 10.000 neuronas al día)
+  "ai": { "binding": "AI" },
+
+  // Base de datos D1 del muro. Reemplaza database_id por el que te da
+  // `npx wrangler d1 create muro-ia`.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "muro-ia", "database_id": "a50d6bd8-63e9-4740-bb15-d773f0d02dc6" }
+  ],
+
+  // Durable Object que coordina el tira y afloja (plan Free: solo backend SQLite).
+  "durable_objects": {
+    "bindings": [
+      { "name": "PARTIDA", "class_name": "Partida" },
+      { "name": "TABLERO", "class_name": "Tablero" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Partida"] },
+    { "tag": "v2", "new_sqlite_classes": ["Tablero"] }
+  ],
+
+  // Demo 3: colas (plan Free: 10.000 operaciones al día, retención 24 h).
+  // Crearlas una vez: npx wrangler queues create pedidos && npx wrangler queues create pedidos-dlq
+  "queues": {
+    "producers": [{ "binding": "COLA_PEDIDOS", "queue": "pedidos" }],
+    "consumers": [
+      { "queue": "pedidos", "max_batch_size": 10, "max_batch_timeout": 2, "max_retries": 2, "dead_letter_queue": "pedidos-dlq" },
+      { "queue": "pedidos-dlq", "max_batch_size": 10, "max_batch_timeout": 1 }
+    ]
+  },
+
+  // Demo 3: un Workflow (flujo durable) por pedido. Plan Free: 100 instancias simultáneas.
+  "workflows": [{ "name": "procesar-pedido", "binding": "FLUJO_PEDIDO", "class_name": "ProcesarPedido" }],
+
+  // Demo 3: reporte de ventas cada minuto (plan Free: 5 crons por cuenta).
+  "triggers": { "crons": ["* * * * *"] },
+
+  "vars": {
+    "LIMITE_DIARIO": "150",          // imágenes con IA por día (≈ 58 neuronas cada una)
+    "LIMITE_POR_DISPOSITIVO": "2",   // imágenes por celular
+    "TRADUCIR": "si",                // traducir la idea al inglés y filtrar con un modelo de texto
+    "MODO_RESPALDO": "no"            // "si" = no usa IA, dibuja tarjetas (plan B)
+  },
+  // CLAVE_ADMIN se guarda como secreto: `npx wrangler secret put CLAVE_ADMIN`
+
+  "observability": { "enabled": true }
+}

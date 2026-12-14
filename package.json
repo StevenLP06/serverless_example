@@ -1,0 +1,15 @@
+{
+  "name": "serverless-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "dev:sin-internet": "wrangler dev -c wrangler.local.jsonc --ip 0.0.0.0",
+    "deploy": "wrangler deploy",
+    "db:remoto": "wrangler d1 execute muro-ia --remote --file schema.sql",
+    "db:local": "wrangler d1 execute muro-ia --local -c wrangler.local.jsonc --file schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

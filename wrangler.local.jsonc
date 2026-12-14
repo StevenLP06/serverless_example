@@ -1,0 +1,36 @@
+{
+  // Configuración SIN internet (plan B): igual que wrangler.jsonc pero sin Workers AI.
+  // Uso: npx wrangler dev -c wrangler.local.jsonc --ip 0.0.0.0
+  // El muro dibuja tarjetas en vez de imágenes con IA; el juego funciona completo.
+  "name": "serverless-demo",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "d1_databases": [
+    { "binding": "DB", "database_name": "muro-ia", "database_id": "local" }
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "PARTIDA", "class_name": "Partida" },
+      { "name": "TABLERO", "class_name": "Tablero" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Partida"] },
+    { "tag": "v2", "new_sqlite_classes": ["Tablero"] }
+  ],
+  "queues": {
+    "producers": [{ "binding": "COLA_PEDIDOS", "queue": "pedidos" }],
+    "consumers": [
+      { "queue": "pedidos", "max_batch_size": 10, "max_batch_timeout": 2, "max_retries": 2, "dead_letter_queue": "pedidos-dlq" },
+      { "queue": "pedidos-dlq", "max_batch_size": 10, "max_batch_timeout": 1 }
+    ]
+  },
+  "workflows": [{ "name": "procesar-pedido", "binding": "FLUJO_PEDIDO", "class_name": "ProcesarPedido" }],
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": {
+    "LIMITE_DIARIO": "150",
+    "LIMITE_POR_DISPOSITIVO": "2",
+    "TRADUCIR": "no",
+    "MODO_RESPALDO": "si"
+  }
+}
